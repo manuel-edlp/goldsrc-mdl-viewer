@@ -1,0 +1,4 @@
+{
+  "description": "View GoldSrc models (Counter-Strike 1.6, Half-Life .mdl) in 3D: textures, animations, hitboxes, UV maps and event sounds.",
+  "editor.displayName": "GoldSrc MDL Preview"
+}

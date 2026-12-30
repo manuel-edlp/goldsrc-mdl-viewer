@@ -1,0 +1,66 @@
+{
+  "name": "goldsrc-mdl-viewer",
+  "displayName": "GoldSrc MDL Viewer",
+  "description": "%description%",
+  "version": "0.4.0",
+  "publisher": "mmorullo",
+  "author": {
+    "name": "Manuel Morullo"
+  },
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/manuel-edlp/goldsrc-mdl-viewer#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manuel-edlp/goldsrc-mdl-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/manuel-edlp/goldsrc-mdl-viewer/issues"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "mdl",
+    "goldsrc",
+    "half-life",
+    "counter-strike",
+    "3d"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "l10n": "./l10n",
+  "main": "./out/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "goldsrcMdlViewer.preview",
+        "displayName": "%editor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.mdl"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p . && tsc -p src/webview",
+    "test": "npm run compile && node --no-warnings --test test/unit.test.mjs",
+    "vscode:prepublish": "npm run compile",
+    "package": "npx --yes @vscode/vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

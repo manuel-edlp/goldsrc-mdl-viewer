@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="{{lang}}" data-l10n="{{l10n}}">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}}; script-src {{cspSource}} 'nonce-{{nonce}}';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoldSrc MDL Viewer</title>
+<link rel="stylesheet" href="{{styleUri}}">
+</head>
+<body>
+<main class="stage">
+  <div class="toolbar">
+    <select id="shade" title="{{t:Render mode}}" aria-label="{{t:Render mode}}">
+      <option value="textured">{{t:Textured}}</option>
+      <option value="shaded">{{t:Shaded}}</option>
+      <option value="wireframe">Wireframe</option>
+    </select>
+    <button id="firstPerson" type="button" title="{{t:Camera at the origin looking forward, for v_ models}}">{{t:First person}}</button>
+    <button id="autoRotate" type="button">{{t:Auto-rotate}}</button>
+    <button id="reset" type="button" title="{{t:Frame the model (R)}}">{{t:Frame}}</button>
+    <span id="stats"></span>
+  </div>
+  <div class="viewport" id="viewport">
+    <canvas id="canvas"></canvas>
+    <div id="screen" class="screen" hidden>
+      <div class="guide vertical"></div>
+      <div class="guide horizontal"></div>
+      <div class="crosshair"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <section id="textureView" class="texture-view" aria-label="{{t:Texture view}}" hidden>
+      <div class="toolbar">
+        <button id="texClose" type="button" title="{{t:Back to the model (Esc)}}">{{t:Back to model}}</button>
+        <select id="texSelect" aria-label="{{t:Texture}}"></select>
+        <label><input id="texUv" type="checkbox" checked> {{t:UV map}}</label>
+        <button id="texFit" type="button">{{t:Fit}}</button>
+        <button id="texExport" type="button" title="{{t:Save as 8-bit BMP or PNG}}">{{t:Export texture}}</button>
+        <button id="uvExport" type="button" title="{{t:Save only the lines, on a transparent background}}">{{t:Export UV map}}</button>
+        <span id="texStatus" class="muted"></span>
+      </div>
+      <div class="texture-stage"><canvas id="texCanvas"></canvas></div>
+    </section>
+    <div id="message" class="message" hidden></div>
+  </div>
+  <div class="playback">
+    <button id="play" type="button" title="{{t:Play or pause (Space)}}">{{t:Pause}}</button>
+    <div class="timeline">
+      <div id="ticks" class="ticks"></div>
+      <input id="frame" type="range" min="0" max="0" step="any" value="0" aria-label="Frame">
+    </div>
+    <output id="frameLabel"></output>
+    <label>{{t:Speed}}
+      <select id="speed">
+        <option value="0.1">0.1x</option>
+        <option value="0.25">0.25x</option>
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+      </select>
+    </label>
+    <label><input id="loop" type="checkbox" checked> {{t:Loop}}</label>
+    <label title="{{t:Plays the event sounds}}"><input id="sound" type="checkbox"> {{t:Sound}}</label>
+  </div>
+</main>
+<aside class="sidebar">
+  <h2 id="fileName"></h2>
+  <div id="notes" class="notes" hidden></div>
+
+  <details open>
+    <summary>{{t:Sequences}} <span id="seqCount" class="count"></span></summary>
+    <input id="seqFilter" type="search" placeholder="{{t:Filter sequences}}" aria-label="{{t:Filter sequences}}">
+    <div id="sequences" class="list" role="listbox" aria-label="{{t:Sequences}}" tabindex="0"></div>
+    <div id="seqInfo" class="muted"></div>
+    <div id="events" class="events"></div>
+    <div id="blends" class="controls"></div>
+  </details>
+  <details open>
+    <summary>{{t:Body and skin}}</summary>
+    <div id="bodies" class="controls"></div>
+    <div id="bodyInfo" class="muted"></div>
+  </details>
+  <details open id="controllerSection">
+    <summary>Controllers</summary>
+    <div id="controllers" class="controls"></div>
+  </details>
+  <details open>
+    <summary>{{t:View}}</summary>
+    <div class="checks">
+      <label><input type="checkbox" data-option="wireOverlay"> {{t:Wireframe overlay}}</label>
+      <label><input type="checkbox" data-option="smoothTextures"> {{t:Smooth textures}}</label>
+      <label><input type="checkbox" data-option="cullBackfaces"> {{t:Hide back faces}}</label>
+      <label><input type="checkbox" data-option="mirror"> {{t:Mirror}}</label>
+      <label><input type="checkbox" data-option="showBones"> {{t:Bones}}</label>
+      <label><input type="checkbox" data-option="showHitboxes"> Hitboxes</label>
+      <label><input type="checkbox" data-option="showAttachments"> Attachments</label>
+      <label><input type="checkbox" data-option="showNormals"> {{t:Normals}}</label>
+      <label><input type="checkbox" data-option="showGrid"> {{t:Ground}}</label>
+      <label title="{{t:X red, Y green, Z blue}}"><input type="checkbox" data-option="showAxes"> {{t:Axes}}</label>
+      <label><input type="checkbox" data-option="showEyes"> <i class="swatch eyes"></i> {{t:Eye position}}</label>
+      <label title="{{t:32 × 32 × 72 units}}"><input type="checkbox" data-option="showPlayerBox"> <i class="swatch player"></i> {{t:Player box}}</label>
+      <label><input type="checkbox" data-option="showBoundingBox"> <i class="swatch bounding"></i> Bounding box</label>
+      <label><input type="checkbox" data-option="showClippingBox"> <i class="swatch clipping"></i> Clipping box</label>
+    </div>
+  </details>
+  <details>
+    <summary>{{t:Camera}}</summary>
+    <div class="buttons">
+      <button type="button" data-view="0,0">{{t:Front}}</button>
+      <button type="button" data-view="180,0">{{t:Back}}</button>
+      <button type="button" data-view="90,0">{{t:Left}}</button>
+      <button type="button" data-view="-90,0">{{t:Right}}</button>
+      <button type="button" data-view="0,90">{{t:Top}}</button>
+      <button type="button" data-view="0,-90">{{t:Bottom}}</button>
+    </div>
+    <div id="cameraControls" class="controls"></div>
+  </details>
+  <details>
+    <summary>{{t:Lighting and background}}</summary>
+    <div id="lighting" class="controls"></div>
+    <div class="buttons"><button id="lightReset" type="button">{{t:Reset}}</button></div>
+  </details>
+  <details>
+    <summary>{{t:Screen guides}}</summary>
+    <div id="guideControls" class="controls"></div>
+    <div class="checks">
+      <label><input type="checkbox" id="guideCrosshair"> {{t:Crosshair}}</label>
+      <label><input type="checkbox" id="guideLines"> {{t:Guide lines}}</label>
+      <label><input type="checkbox" id="guideOutside" checked> {{t:Show off-screen area}}</label>
+    </div>
+  </details>
+  <details open>
+    <summary>{{t:Textures}} <span id="texCount" class="count"></span></summary>
+    <div id="textures" class="textures"></div>
+  </details>
+  <details>
+    <summary>{{t:Bones}} <span id="boneCount" class="count"></span></summary>
+    <div id="bones" class="list" title="{{t:To remove the highlight, click the item again or press Esc}}" role="listbox" aria-label="{{t:Bones}}" tabindex="0"></div>
+    <div id="boneInfo"></div>
+  </details>
+  <details id="hitboxSection">
+    <summary>Hitboxes <span id="hitboxCount" class="count"></span></summary>
+    <div id="hitboxes" class="list" title="{{t:To remove the highlight, click the item again or press Esc}}" role="listbox" aria-label="Hitboxes" tabindex="0"></div>
+    <div id="hitboxInfo"></div>
+  </details>
+  <details id="attachmentSection">
+    <summary>Attachments <span id="attachmentCount" class="count"></span></summary>
+    <div id="attachments" class="list" title="{{t:To remove the highlight, click the item again or press Esc}}" role="listbox" aria-label="Attachments" tabindex="0"></div>
+    <div id="attachmentInfo"></div>
+  </details>
+  <details>
+    <summary>{{t:Information}}</summary>
+    <dl id="info"></dl>
+  </details>
+</aside>
+<script type="module" nonce="{{nonce}}" src="{{scriptUri}}"></script>
+</body>
+</html>
