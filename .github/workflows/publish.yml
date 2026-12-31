@@ -1,0 +1,70 @@
+name: Publish
+
+# Runs when a version tag is pushed, for example v0.4.1.
+# The VS Marketplace and Open VSX trust this file by name: do not rename it.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check that the tag matches the version in package.json
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm test
+      - run: npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: '*.vsix'
+          if-no-files-found: error
+
+  marketplace:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Trusted Publishing: no token is stored
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: npx --yes @vscode/vsce@4 publish --oidc --skip-duplicate --packagePath *.vsix
+
+  openvsx:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # Trusted Publishing: no token is stored
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      # Trusted Publishing needs a verified namespace. Once it is set up on
+      # open-vsx.org, add the repository variable OVSX_TRUSTED with value true.
+      - name: Publish to Open VSX
+        if: vars.OVSX_TRUSTED == 'true'
+        run: npx --yes ovsx@1 publish --trusted-publishing --skip-duplicate *.vsix
+      - name: Open VSX not set up yet
+        if: vars.OVSX_TRUSTED != 'true'
+        run: echo "::warning::Upload the .vsix to Open VSX by hand (it is attached to this run as an artifact)."
