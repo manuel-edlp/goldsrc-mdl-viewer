@@ -35,8 +35,6 @@ To install from a `.vsix` file, open the `…` menu in that same view and select
 
 The interface uses Spanish when VS Code is in Spanish, and English otherwise. To change it, run **Preferences: Configure Display Language**.
 
-If an earlier version was already installed, run **Developer: Reload Window**.
-
 ## Getting started
 
 1. In VS Code, open the game's `models` folder, or any folder with `.mdl` files.
@@ -212,7 +210,13 @@ When you copy a model to another folder, copy these files too.
 | Quake models | No |
 | Source models (CS:S, HL2, CS:GO) | No |
 
-Tested with the 489 `.mdl` files in `cstrike/models` and `valve/models`: all of them open except `doctor.mdl`. Not tested in editors derived from VS Code.
+Tested with the 489 `.mdl` files in `cstrike/models` and `valve/models`: all of them open except `doctor.mdl`.
+
+| Editor | Tested |
+| --- | :---: |
+| Visual Studio Code | Yes |
+| Antigravity IDE | Yes |
+| Cursor | Yes |
 
 Differences from the game:
 
@@ -254,55 +258,7 @@ With the folder open in VS Code, `F5` compiles and opens a test window with the 
 | `npm test` | Compiles and runs the tests; no game files needed |
 | `npm run package` | Compiles and builds the `.vsix` (downloads `vsce` if needed) |
 
-### Comparing with Crowbar
-
-These scripts check the viewer against Crowbar's output: the first compares bones, animations and meshes with the SMD files; the second compares boxes, hitboxes, attachments, activities, events and textures with the QC and BMP files. Compile first.
-
-```bash
-node test/verify-crowbar.mjs <models folder> <decompiled folder>
-node test/verify-qc.mjs <models folder> <decompiled folder>
-```
-
-They end with `0 diferencias` (0 differences) if everything matches. Files whose name is shared by several models are counted as `ambiguous` and skipped, because Crowbar overwrites them when exporting to a single folder.
-
-### Translations
-
-Text in the code is in English, inside `t('…')`, or `{{t:…}}` in the HTML. Each one has its translation in `l10n/bundle.l10n.es.json`; `npm test` fails if one is missing. The extension's description and editor name are in `package.nls.json` and `package.nls.es.json`.
-
-To add a language, create both files with its code, for example `bundle.l10n.pt-br.json` and `package.nls.pt-br.json`.
-
-### How it works
-
-1. `extension.ts` registers the viewer for `.mdl` files and watches for changes on disk.
-2. `files.ts` reads the model and its auxiliary files, and sends them unprocessed to the webview.
-3. `mdl.ts` parses the format.
-4. `anim.ts` decodes each sequence the first time it is used and computes the bone pose.
-5. `renderer.ts` draws the model; the GPU deforms the mesh to match the pose.
-
-A frame is drawn only when something changes, so a paused model doesn't use the GPU.
-
-### Structure
-
-| Path | Contents |
-| --- | --- |
-| `src/extension.ts` | Editor registration, data transfer, reload, export and settings |
-| `src/files.ts` | Lookup of auxiliary files and sounds |
-| `src/webview/mdl.ts` | Format parser |
-| `src/webview/anim.ts` | Decoding, blending and poses |
-| `src/webview/renderer.ts` | Shaders and WebGL2 drawing |
-| `src/webview/names.ts` | Flag and activity names, QC lines and body value |
-| `src/webview/texture.ts` | UV map and BMP export |
-| `src/webview/textureView.ts` | Texture view |
-| `src/webview/sounds.ts` | Event sounds |
-| `src/webview/dom.ts` | Interface controls |
-| `src/webview/l10n.ts` | Interface translation |
-| `src/webview/main.ts` | Interface and playback |
-| `l10n/`, `package.nls*.json` | Spanish and English text |
-| `media/` | Viewer HTML and CSS |
-| `test/` | Tests and comparison with Crowbar |
-| `CHANGELOG.md` | Changes in each version |
-
-`mdl.ts` and `anim.ts` don't depend on VS Code or the browser, so you can use and test them directly in Node.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the code structure, translations, comparison with Crowbar and how to publish a version.
 
 ## License
 

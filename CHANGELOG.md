@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Shorter README; development notes moved to CONTRIBUTING.md.
+- Releases are published automatically to both stores.
+
 ## 0.4.0
 
 - Interface in English and Spanish, following the VS Code display language.

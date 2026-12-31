@@ -35,8 +35,6 @@ Para instalarla desde un archivo `.vsix`, abrí el menú `…` de esa misma vist
 
 La interfaz está en inglés y en español. Usa el español si VS Code está en ese idioma, y el inglés en cualquier otro caso. Para cambiarlo, usá el comando **Preferencias: Configurar idioma de pantalla**.
 
-Si ya había una versión anterior instalada, recargá la ventana con el comando **Desarrollador: Recargar ventana**.
-
 Para generar el `.vsix` a partir del código, mirá [Desarrollo](#desarrollo).
 
 ## Primeros pasos
@@ -214,7 +212,13 @@ Al copiar un modelo a otra carpeta, copiá también estos archivos.
 | Modelos de Quake | No |
 | Modelos de Source (CS:S, HL2, CS:GO) | No |
 
-Se probó con los 489 `.mdl` de `cstrike/models` y `valve/models`: todos se abren salvo `doctor.mdl`. No se probó en Antigravity IDE ni en otros editores derivados de VS Code.
+Se probó con los 489 `.mdl` de `cstrike/models` y `valve/models`: todos se abren salvo `doctor.mdl`.
+
+| Editor | Probada |
+| --- | :---: |
+| Visual Studio Code | Sí |
+| Antigravity IDE | Sí |
+| Cursor | Sí |
 
 Diferencias con el juego:
 
@@ -256,55 +260,7 @@ Con la carpeta abierta en VS Code, `F5` compila y abre una ventana de prueba con
 | `npm test` | Compila y ejecuta los tests; no necesita archivos del juego |
 | `npm run package` | Compila y genera el `.vsix` (descarga `vsce` si hace falta) |
 
-### Comparar con Crowbar
-
-Estos scripts contrastan el visor con lo que exporta Crowbar: el primero, huesos, animaciones y mallas con los SMD; el segundo, cajas, hitboxes, attachments, activities, eventos y texturas con los QC y BMP. Requieren haber compilado antes.
-
-```bash
-node test/verify-crowbar.mjs <carpeta models> <carpeta decompiled>
-node test/verify-qc.mjs <carpeta models> <carpeta decompiled>
-```
-
-Terminan con `0 diferencias` si todo coincide. Los archivos cuyo nombre comparten varios modelos se cuentan como `ambiguous` y no se comparan, porque Crowbar los sobrescribe al exportar a una misma carpeta.
-
-### Cómo funciona
-
-1. `extension.ts` registra el visor para los `.mdl` y vigila los cambios en disco.
-2. `files.ts` lee el modelo y sus archivos auxiliares, y los envía sin procesar a la webview.
-3. `mdl.ts` interpreta el formato.
-4. `anim.ts` decodifica cada secuencia la primera vez que se usa y calcula la pose de los huesos.
-5. `renderer.ts` dibuja el modelo; la GPU deforma la malla según esa pose.
-
-Solo se dibuja cuando algo cambia, así que un modelo en pausa no consume GPU.
-
-### Traducciones
-
-Los textos del código están en inglés, dentro de `t('…')` o de `{{t:…}}` en el HTML. Cada uno tiene su traducción en `l10n/bundle.l10n.es.json`; si falta alguna, `npm test` falla. El nombre y la descripción de la extensión están en `package.nls.json` y `package.nls.es.json`.
-
-Para sumar un idioma, creá los dos archivos con su código, por ejemplo `bundle.l10n.pt-br.json` y `package.nls.pt-br.json`.
-
-### Estructura
-
-| Ruta | Contenido |
-| --- | --- |
-| `src/extension.ts` | Registro del editor, envío de datos, recarga, exportación y preferencias |
-| `src/files.ts` | Búsqueda de archivos auxiliares y sonidos |
-| `src/webview/mdl.ts` | Parser del formato |
-| `src/webview/anim.ts` | Decodificación, mezcla y poses |
-| `src/webview/renderer.ts` | Shaders y dibujo con WebGL2 |
-| `src/webview/names.ts` | Nombres de flags y activities, líneas QC y valor body |
-| `src/webview/texture.ts` | Mapa UV y exportación a BMP |
-| `src/webview/textureView.ts` | Vista de textura |
-| `src/webview/sounds.ts` | Sonidos de los eventos |
-| `src/webview/dom.ts` | Controles de la interfaz |
-| `src/webview/main.ts` | Interfaz y reproducción |
-| `src/webview/l10n.ts` | Traducción de la interfaz |
-| `l10n/`, `package.nls*.json` | Textos en español e inglés |
-| `media/` | HTML y CSS del visor |
-| `test/` | Tests y comparación con Crowbar |
-| `CHANGELOG.md` | Cambios de cada versión |
-
-`mdl.ts` y `anim.ts` no dependen de VS Code ni del navegador, por lo que se pueden usar y probar directamente con Node.
+En [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés) están la estructura del código, las traducciones, la comparación con Crowbar y cómo publicar una versión.
 
 ## Licencia
 

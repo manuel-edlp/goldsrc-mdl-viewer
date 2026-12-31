@@ -11,3 +11,4 @@ test/**
 node_modules/**
 *.vsix
 README.es.md
+CONTRIBUTING.md
